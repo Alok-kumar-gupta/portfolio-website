@@ -14,7 +14,9 @@ import {
   Star,
   Award,
   CheckCircle2,
-  XCircle
+  XCircle,
+  Sparkles,
+  Loader2
 } from 'lucide-react';
 import { 
   collection, 
@@ -30,6 +32,7 @@ import {
 } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
+import { generateBlogContent, generateProjectDescription, generateTestimonial } from '../services/geminiService';
 
 export default function Admin() {
   const [activeTab, setActiveTab] = React.useState('Dashboard');
@@ -48,6 +51,7 @@ export default function Admin() {
   const [isTestimonialModalOpen, setIsTestimonialModalOpen] = React.useState(false);
   const [isCertificateModalOpen, setIsCertificateModalOpen] = React.useState(false);
   const [uploadingImage, setUploadingImage] = React.useState(false);
+  const [isGenerating, setIsGenerating] = React.useState(false);
   
   const [editingItem, setEditingItem] = React.useState<any>(null);
 
@@ -300,6 +304,54 @@ export default function Admin() {
     }
   };
 
+  const handleGenerateBlog = async () => {
+    if (!newPost.title) {
+      alert("Please provide a title first.");
+      return;
+    }
+    setIsGenerating(true);
+    try {
+      const content = await generateBlogContent(newPost.title, 'General');
+      setNewPost(prev => ({ ...prev, content }));
+    } catch (error) {
+      alert("AI Generation failed. Please try again.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleGenerateProject = async () => {
+    if (!newProject.title) {
+      alert("Please provide a project name first.");
+      return;
+    }
+    setIsGenerating(true);
+    try {
+      const description = await generateProjectDescription(newProject.title, newProject.techStack || 'Modern web technologies');
+      setNewProject(prev => ({ ...prev, description }));
+    } catch (error) {
+      alert("AI Generation failed. Please try again.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleGenerateTestimonial = async () => {
+    if (!newTestimonial.name) {
+      alert("Please provide a client name first.");
+      return;
+    }
+    setIsGenerating(true);
+    try {
+      const content = await generateTestimonial(newTestimonial.name, newTestimonial.role || 'Software Development');
+      setNewTestimonial(prev => ({ ...prev, content }));
+    } catch (error) {
+      alert("AI Generation failed. Please try again.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   const tabs = [
     { name: 'Dashboard', icon: BarChart3 },
     { name: 'Messages', icon: MessageSquare },
@@ -447,7 +499,18 @@ export default function Admin() {
                                 />
                              </div>
                              <div>
-                                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1 mb-1 block">Description</label>
+                                <div className="flex items-center justify-between ml-1 mb-1">
+                                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">Description</label>
+                                   <button 
+                                     type="button"
+                                     onClick={handleGenerateProject}
+                                     disabled={isGenerating}
+                                     className="flex items-center space-x-1 text-[9px] font-black uppercase tracking-tighter text-accent bg-accent/10 px-2 py-0.5 rounded-md hover:bg-accent/20 transition-all disabled:opacity-50"
+                                   >
+                                      {isGenerating ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <Sparkles className="w-2.5 h-2.5" />}
+                                      <span>AI Generate</span>
+                                   </button>
+                                </div>
                                 <textarea 
                                   required
                                   value={newProject.description}
@@ -728,7 +791,18 @@ export default function Admin() {
                                 />
                              </div>
                              <div>
-                                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1 mb-2 block">Article Content (Markdown supported)</label>
+                                <div className="flex items-center justify-between ml-1 mb-2">
+                                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">Article Content (Markdown supported)</label>
+                                   <button 
+                                     type="button"
+                                     onClick={handleGenerateBlog}
+                                     disabled={isGenerating}
+                                     className="flex items-center space-x-1 text-[9px] font-black uppercase tracking-tighter text-accent bg-accent/10 px-2 py-0.5 rounded-md hover:bg-accent/20 transition-all disabled:opacity-50"
+                                   >
+                                      {isGenerating ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <Sparkles className="w-2.5 h-2.5" />}
+                                      <span>AI Write Content</span>
+                                   </button>
+                                </div>
                                 <textarea 
                                   required
                                   value={newPost.content}
@@ -874,7 +948,18 @@ export default function Admin() {
                                 />
                              </div>
                              <div>
-                                <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1 mb-2 block">The Kind Words</label>
+                                <div className="flex items-center justify-between ml-1 mb-2">
+                                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">The Kind Words</label>
+                                   <button 
+                                     type="button"
+                                     onClick={handleGenerateTestimonial}
+                                     disabled={isGenerating}
+                                     className="flex items-center space-x-1 text-[9px] font-black uppercase tracking-tighter text-accent bg-accent/10 px-2 py-0.5 rounded-md hover:bg-accent/20 transition-all disabled:opacity-50"
+                                   >
+                                      {isGenerating ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <Sparkles className="w-2.5 h-2.5" />}
+                                      <span>AI Write Review</span>
+                                   </button>
+                                </div>
                                 <textarea 
                                   required
                                   value={newTestimonial.content}

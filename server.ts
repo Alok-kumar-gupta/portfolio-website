@@ -87,6 +87,34 @@ async function startServer() {
      res.json({ clientSecret: "mock_secret" });
   });
 
+  // Gemini AI Routes
+  app.post("/api/ai/generate", async (req, res) => {
+    const { prompt, systemInstruction, model: modelName = "gemini-1.5-flash" } = req.body;
+    
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ error: "GEMINI_API_KEY is not configured on the server." });
+    }
+
+    try {
+      const { GoogleGenerativeAI } = await import("@google/generative-ai");
+      const genAI = new GoogleGenerativeAI(apiKey);
+      const model = genAI.getGenerativeModel({ 
+        model: modelName,
+        systemInstruction: systemInstruction 
+      });
+
+      const result = await model.generateContent(prompt);
+      const response = await result.response;
+      const text = response.text();
+      
+      res.json({ text });
+    } catch (error: any) {
+      console.error("Gemini Server Error:", error);
+      res.status(500).json({ error: error.message || "Failed to generate content" });
+    }
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
